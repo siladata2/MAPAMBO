@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-brand: #1cd8d2;
+  --color-brand-foreground: #071921;
+  --color-profit: #00c48c;
+  --color-profit-foreground: #042219;
+  --color-withdraw: #f4b740;
+  --color-withdraw-foreground: #1e1605;
+  --color-online: #22c55e;
+  --color-card: #152132;
+  --color-border: rgba(255, 255, 255, 0.09);
+  --color-foreground: #f8fafc;
+  --color-muted-foreground: #94a3b8;
+  --color-gold: #fbbf24;
+  --color-destructive: #ef4444;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #0b1020;
+  color: #f8fafc;
+}
+
+.app-bg {
+  background:
+    radial-gradient(900px 520px at 50% -120px, rgba(28, 216, 210, 0.16), transparent 65%),
+    radial-gradient(700px 480px at 85% 220px, rgba(99, 102, 241, 0.14), transparent 65%),
+    linear-gradient(180deg, #0c1729 0%, #0b1020 45%, #090e1b 100%);
+}
+
+.stat-card-profit {
+  background: linear-gradient(145deg, #1cd8c6 0%, #0ca688 58%, #07826f 100%);
+  color: #ffffff;
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 30px -10px rgba(12, 166, 136, 0.45);
+}
+
+.stat-card-salio {
+  background: linear-gradient(145deg, #8b9cf9 0%, #6875e8 55%, #565fd1 100%);
+  color: #ffffff;
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 30px -10px rgba(99, 102, 241, 0.45);
+}
+
+.btn-chat {
+  background: linear-gradient(90deg, #1fd9b5 0%, #19c2d8 100%);
+  color: #062126;
+}
+
+.btn-chat:hover {
+  filter: brightness(1.06);
+}
+
+@keyframes soft-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+}
+
+.pulse-dot {
+  animation: soft-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes slide-down-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-enter {
+  animation: slide-down-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-enter {
+  animation: modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes support-glow {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 6px 20px -4px rgba(28, 216, 210, 0.35), 0 0 0 0 rgba(56, 189, 248, 0.35);
+  }
+  50% {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -4px rgba(28, 216, 210, 0.6), 0 0 0 6px rgba(56, 189, 248, 0);
+  }
+}
+
+@keyframes support-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  45%, 100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.support-btn-animated {
+  position: relative;
+  overflow: hidden;
+  animation: support-glow 2.4s ease-in-out infinite;
+}
+
+.support-btn-animated::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.24),
+    transparent
+  );
+  pointer-events: none;
+  animation: support-shimmer 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot,
+  .toast-enter,
+  .modal-enter,
+  .support-btn-animated,
+  .support-btn-animated::after {
+    animation: none;
+  }
+}

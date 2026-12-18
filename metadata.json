@@ -1,0 +1,6 @@
+{
+  "name": "Melozen",
+  "description": "Dashibodi ya Melozen: chati na simu ya sauti na wageni kutoka nje, kisha lipwa mara baada ya kumaliza muda uliochagua.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
