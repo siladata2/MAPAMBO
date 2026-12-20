@@ -413,17 +413,25 @@ export const TOAST_PAYOUTS: PayoutToast[] = [
 ];
 
 export function createGuestIntroMessage(guest: Guest): string {
-  return `Hello! I'm ${guest.name} from ${guest.country} ${guest.flag}. Ninafuraha sana kukutana nawe hapa! Before we start, may I know your name — jina lako ni nani?`;
+  const intros = [
+    `Mambo! Mimi ni ${guest.name} kutoka ${guest.country}. Nimefurahi sana kukutana nawe hapa. Kabla hatujaanza, nikuite nani?`,
+    `Habari yako! Naitwa ${guest.name}, natoka ${guest.country}. Nice to meet you! Wewe unaitwa nani mwenzangu?`,
+    `Hey! Mimi ni ${guest.name} wa ${guest.country}. Najifunza Kiswahili kidogo kidogo, nafurahi kupata mtu wa kuchati naye. Jina lako ni nani?`,
+    `Salama? Naitwa ${guest.name} kutoka ${guest.country}. Vipi siku yako leo? Naomba unifahamishe jina lako.`,
+    `Hujambo! Mimi ni ${guest.name}, natokea ${guest.country}. Karibu tuongee kidogo leo. Kwanza kabisa, nikuite jina gani?`,
+  ];
+  const seed = guest.name.length + guest.age + Math.floor(Math.random() * intros.length);
+  return intros[seed % intros.length];
 }
 
 export const GUEST_CHAT_REPLIES: string[] = [
-  'Nimefurahi sana kukufahamu! Can you teach me how to say "Good morning" au "Habari za asubuhi" politely kwa Kiswahili?',
-  'Wow, Kiswahili kina sauti nzuri sana! And what does "Nashukuru sana" mean in English, when do people use it?',
-  'Got it, nimeandika kwenye notes zangu! Next year nataka kutembelea Tanzania na Zanzibar, so I really want to practice more.',
-  'Haha you are a great teacher! Unanifundisha vizuri sana. How do you ask someone "How was your day" in Swahili?',
-  'Awesome, hiyo ni rahisi kukumbuka! By the way, how do I say "Please" and "You are welcome" kwa Kiswahili?',
-  'Asante sana my friend! Mazungumzo yetu ni mazuri mno. What else should a beginner like me practice leo?',
-  'Amazing! Nimejifunza mambo mengi leo thanks to you. Tuendelee kuchati kidogo zaidi!',
+  'Nimefurahi sana kukufahamu! Hivi nikikutana na mtu asubuhi Tanzania, niseme "Habari za asubuhi" au kuna salamu ya kawaida zaidi?',
+  'Wow, Kiswahili kinasikika vizuri sana. Eti neno "Nashukuru sana" linatumika zaidi wakati gani?',
+  'Okay, nimeelewa! Mwaka huu napanga kutembelea Tanzania na Zanzibar, kwa hiyo nataka kujizoesha kuongea Kiswahili vizuri.',
+  'Haha unanifundisha vizuri sana, thanks! Mtu akitaka kumuuliza mwenzake siku yake imeendaje anasemaje?',
+  'Nice, hiyo ni rahisi kukumbuka. Eti nikitaka kusema "tafadhali" kwa heshima zaidi ninaongeza neno gani?',
+  'Asante sana rafiki yangu! Mazungumzo yetu yamenifurahisha leo. Ungependa tufanye mazoezi ya maneno gani mengine?',
+  'Poa sana, nimejifunza kitu kipya leo. Tuendelee kuchati kidogo zaidi.',
 ];
 
 export function formatTZS(value: number): string {

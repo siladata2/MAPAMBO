@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Send, X } from 'lucide-react';
 import { ChatMessage, DurationRate, Guest } from '../../types';
 import {
-  createGuestIntroMessage,
   DURATION_RATES,
   formatTZS,
-  GUEST_CHAT_REPLIES,
 } from '../../data/melozenData';
+import {
+  createGuestIntroMessages,
+  createInitialGuestChatState,
+  generateHumanGuestReply,
+  GuestChatState,
+} from '../../data/guestChatEngine';
 import { GuestAvatar } from '../GuestAvatar';
 
 interface ChatFlowModalProps {
@@ -23,6 +27,14 @@ type FlowStep =
   | 'durations'
   | 'chat';
 
+function formatMessageTime(): string {
+  return new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
 export function ChatFlowModal({
   guest,
   onClose,
@@ -35,20 +47,29 @@ export function ChatFlowModal({
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [payoutAwarded, setPayoutAwarded] = useState(false);
-  const replyIndexRef = useRef(0);
+  const chatStateRef = useRef<GuestChatState>(createInitialGuestChatState());
   const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const readTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
+  const clearPendingChatTasks = () => {
     if (introTimerRef.current) {
       clearTimeout(introTimerRef.current);
       introTimerRef.current = null;
     }
-    if (replyTimerRef.current) {
-      clearTimeout(replyTimerRef.current);
-      replyTimerRef.current = null;
+    if (readTimerRef.current) {
+      clearTimeout(readTimerRef.current);
+      readTimerRef.current = null;
     }
+    if (typingDelayTimerRef.current) {
+      clearTimeout(typingDelayTimerRef.current);
+      typingDelayTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    clearPendingChatTasks();
 
     if (!guest) return;
     setSelectedRate(null);
@@ -57,7 +78,7 @@ export function ChatFlowModal({
     setInputValue('');
     setIsTyping(false);
     setPayoutAwarded(false);
-    replyIndexRef.current = 0;
+    chatStateRef.current = createInitialGuestChatState();
 
     if (!guest.isOnline) {
       setStep('offline');
@@ -71,28 +92,14 @@ export function ChatFlowModal({
 
     return () => {
       clearTimeout(timer);
-      if (introTimerRef.current) {
-        clearTimeout(introTimerRef.current);
-        introTimerRef.current = null;
-      }
-      if (replyTimerRef.current) {
-        clearTimeout(replyTimerRef.current);
-        replyTimerRef.current = null;
-      }
+      clearPendingChatTasks();
     };
   }, [guest]);
 
   useEffect(() => {
     if (step !== 'chat' || payoutAwarded) return;
     if (secondsLeft <= 0 && selectedRate) {
-      if (introTimerRef.current) {
-        clearTimeout(introTimerRef.current);
-        introTimerRef.current = null;
-      }
-      if (replyTimerRef.current) {
-        clearTimeout(replyTimerRef.current);
-        replyTimerRef.current = null;
-      }
+      clearPendingChatTasks();
       setIsTyping(false);
       setPayoutAwarded(true);
       onCompletePayout(selectedRate.amount);
@@ -118,42 +125,63 @@ export function ChatFlowModal({
     return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
   };
 
-  const extractUserName = (text: string): string | null => {
-    const cleaned = text
-      .replace(/^(mimi\s+naitwa|naitwa|jina\s+langu\s+ni|jina\s+ni|my\s+name\s+is|i\s*am|i'm|im|ni)\s+/i, '')
-      .replace(/[^a-zA-Z\s'-]/g, '')
-      .trim();
-    const firstWord = cleaned.split(/\s+/)[0];
-    if (!firstWord || firstWord.length < 2 || firstWord.length > 18) return null;
-    return firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+  const scheduleGuestReply = (combinedUserText: string) => {
+    if (!guest || payoutAwarded) return;
+
+    if (readTimerRef.current) {
+      clearTimeout(readTimerRef.current);
+      readTimerRef.current = null;
+    }
+    if (typingDelayTimerRef.current) {
+      clearTimeout(typingDelayTimerRef.current);
+      typingDelayTimerRef.current = null;
+    }
+
+    const replyText = generateHumanGuestReply(
+      guest,
+      combinedUserText,
+      chatStateRef.current
+    );
+
+    // Show typing indicator for 20-25 seconds as requested
+    const typingDuration = 20000 + Math.floor(Math.random() * 5001);
+    setIsTyping(true);
+
+    typingDelayTimerRef.current = setTimeout(() => {
+      typingDelayTimerRef.current = null;
+      const guestMsg: ChatMessage = {
+        id: `g-${Date.now()}`,
+        sender: 'guest',
+        text: replyText,
+        timestamp: formatMessageTime(),
+      };
+      setIsTyping(false);
+      setMessages((prev) => [...prev, guestMsg]);
+    }, typingDuration);
   };
 
   const handleSelectDuration = (rate: DurationRate) => {
     if (!guest) return;
+    clearPendingChatTasks();
+    chatStateRef.current = createInitialGuestChatState();
     setSelectedRate(rate);
     setSecondsLeft(rate.seconds);
     setMessages([]);
     setStep('chat');
     setIsTyping(true);
 
-    if (introTimerRef.current) {
-      clearTimeout(introTimerRef.current);
-    }
     const introDelay = 20000 + Math.floor(Math.random() * 5001);
     introTimerRef.current = setTimeout(() => {
       introTimerRef.current = null;
-      const introMsg: ChatMessage = {
-        id: `g-intro-${Date.now()}`,
+      const introLines = createGuestIntroMessages(guest);
+      const introMsgs: ChatMessage[] = introLines.map((line, index) => ({
+        id: `g-intro-${Date.now()}-${index}`,
         sender: 'guest',
-        text: createGuestIntroMessage(guest),
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }),
-      };
+        text: line,
+        timestamp: formatMessageTime(),
+      }));
       setIsTyping(false);
-      setMessages([introMsg]);
+      setMessages(introMsgs);
     }, introDelay);
   };
 
@@ -166,48 +194,23 @@ export function ChatFlowModal({
       id: `u-${Date.now()}`,
       sender: 'user',
       text: trimmed,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      }),
+      timestamp: formatMessageTime(),
     };
+
+    // Group rapid consecutive user messages if the guest hasn't replied yet
+    const recentUserTexts: string[] = [];
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].sender === 'user') {
+        recentUserTexts.unshift(messages[i].text);
+      } else {
+        break;
+      }
+    }
+    recentUserTexts.push(trimmed);
 
     setMessages((prev) => [...prev, userMsg]);
     setInputValue('');
-    setIsTyping(true);
-
-    if (replyTimerRef.current) {
-      clearTimeout(replyTimerRef.current);
-    }
-
-    const delay = 20000 + Math.floor(Math.random() * 5001);
-    const currentIndex = replyIndexRef.current;
-    const maybeName = currentIndex === 0 ? extractUserName(trimmed) : null;
-
-    replyTimerRef.current = setTimeout(() => {
-      replyTimerRef.current = null;
-      let replyText =
-        GUEST_CHAT_REPLIES[currentIndex % GUEST_CHAT_REPLIES.length];
-      if (currentIndex === 0 && maybeName) {
-        replyText = `Nice to meet you, ${maybeName}! Nimefurahi sana kukufahamu. Can you teach me how to say "Good morning" au "Habari za asubuhi" politely kwa Kiswahili?`;
-      }
-      replyIndexRef.current += 1;
-
-      const guestMsg: ChatMessage = {
-        id: `g-${Date.now()}`,
-        sender: 'guest',
-        text: replyText,
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }),
-      };
-
-      setIsTyping(false);
-      setMessages((prev) => [...prev, guestMsg]);
-    }, delay);
+    scheduleGuestReply(recentUserTexts.join(' '));
   };
 
   const headerTitle =
@@ -375,7 +378,10 @@ export function ChatFlowModal({
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-extrabold text-white">
-                    {guest.name} <span className="text-[#22c55e]">· Online</span>
+                    {guest.name}{' '}
+                    <span className="text-[#22c55e]">
+                      {isTyping ? '· anaandika...' : '· Online'}
+                    </span>
                   </p>
                   <p className="text-xs font-bold text-[#00c48c] tabular-nums">
                     Utalipwa {formatTZS(selectedRate.amount)}
@@ -403,13 +409,22 @@ export function ChatFlowModal({
                   }`}
                 >
                   <div
-                    className={`max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                    className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
                       msg.sender === 'user'
                         ? 'rounded-br-sm bg-[#1cd8d2] font-semibold text-[#071921]'
                         : 'rounded-bl-sm bg-[#1f2e43] text-slate-100'
                     }`}
                   >
-                    {msg.text}
+                    <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                    <p
+                      className={`mt-1 text-right text-[10px] leading-none tabular-nums ${
+                        msg.sender === 'user'
+                          ? 'text-[#071921]/60'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {msg.timestamp}
+                    </p>
                   </div>
                 </div>
               ))}
