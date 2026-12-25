@@ -15,6 +15,7 @@ import { GuestAvatar } from '../GuestAvatar';
 
 interface ChatFlowModalProps {
   guest: Guest | null;
+  rates?: DurationRate[];
   onClose: () => void;
   onCompletePayout: (amount: number) => void;
 }
@@ -37,6 +38,7 @@ function formatMessageTime(): string {
 
 export function ChatFlowModal({
   guest,
+  rates,
   onClose,
   onCompletePayout,
 }: ChatFlowModalProps) {
@@ -349,7 +351,7 @@ export function ChatFlowModal({
             </p>
 
             <div className="mt-3 space-y-2.5">
-              {DURATION_RATES.map((rate) => (
+              {activeRates.map((rate) => (
                 <button
                   key={rate.id}
                   type="button"

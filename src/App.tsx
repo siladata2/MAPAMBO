@@ -13,7 +13,7 @@ import {
   MessagesPersistentState,
   NetworkThreadKey,
 } from './data/messagesInboxData';
-import { Guest, PayoutToast, WithdrawalTransaction } from './types';
+import { Guest, PayoutToast, WithdrawalTransaction, DurationRate } from './types';
 import { AppPath, HomePage, SubpageTopBar } from './components/HomePage';
 import { LivePayoutToast } from './components/LivePayoutToast';
 import { HeaderSection } from './components/HeaderSection';
@@ -48,7 +48,8 @@ interface SiteWallet {
 
 type WalletsMap = Record<SiteKey, SiteWallet>;
 
-const INITIAL_SITE_BALANCE = 300000;
+let ACTIVE_START_BALANCE = 4211550;
+const pesaConfigDefaults = () => ACTIVE_START_BALANCE;
 
 const STORAGE_KEYS = {
   wallets: 'noxeratech_wallets_v1',
@@ -57,8 +58,8 @@ const STORAGE_KEYS = {
 };
 
 const INITIAL_WALLET = (): SiteWallet => ({
-  netProfit: INITIAL_SITE_BALANCE,
-  balance: INITIAL_SITE_BALANCE,
+  netProfit: pesaConfigDefaults(),
+  balance: pesaConfigDefaults(),
   history: [],
 });
 
@@ -70,13 +71,13 @@ function sanitizeWallet(raw: unknown): SiteWallet {
     Number.isFinite(obj.netProfit) &&
     obj.netProfit >= 0
       ? obj.netProfit
-      : INITIAL_SITE_BALANCE;
+      : pesaConfigDefaults();
   const balance =
     typeof obj.balance === 'number' &&
     Number.isFinite(obj.balance) &&
     obj.balance >= 0
       ? obj.balance
-      : INITIAL_SITE_BALANCE;
+      : pesaConfigDefaults();
   const history = Array.isArray(obj.history)
     ? (obj.history as WithdrawalTransaction[])
     : [];
@@ -130,6 +131,39 @@ const SUBPAGE_TITLES: Record<SiteKey, string> = {
 export default function App() {
   const [activePath, setActivePath] = useState<AppPath>('home');
   const [wallets, setWallets] = useState<WalletsMap>(() => readWallets());
+
+  // Pesa admin config (server-backed) — inabadilisha salio la mwanzo na amounts za kazi
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/pesa-config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cancelled || !cfg) return;
+        const next = {
+          startBalance: Number(cfg.startBalance) || 4211550,
+          chatPerMinute: Number(cfg.chatPerMinute) || 0,
+          videoReward: Number(cfg.videoReward) || 0,
+          aiReward: Number(cfg.aiReward) || 0,
+        };
+        setPesa(next);
+        ACTIVE_START_BALANCE = next.startBalance;
+        try {
+          if (!localStorage.getItem(STORAGE_KEYS.wallets)) {
+            setWallets({
+              chat: INITIAL_WALLET(),
+              ads: INITIAL_WALLET(),
+              ai: INITIAL_WALLET(),
+            });
+          }
+        } catch {
+          // ignore
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [watchedAdIds, setWatchedAdIds] = useState<string[]>(() =>
     readStringArray(STORAGE_KEYS.watchedAds)
   );
@@ -147,6 +181,7 @@ export default function App() {
   const [chatGuest, setChatGuest] = useState<Guest | null>(null);
   const [callGuest, setCallGuest] = useState<Guest | null>(null);
   const [selectedAd, setSelectedAd] = useState<VideoAd | null>(null);
+  const [pesa, setPesa] = useState({startBalance: 4211550, chatPerMinute: 3500, videoReward: 3000, aiReward: 0});
 
   const [activeToast, setActiveToast] = useState<PayoutToast | null>(null);
   const [alertsMuted, setAlertsMuted] = useState<boolean>(() => {
@@ -454,6 +489,14 @@ export default function App() {
     });
   }, []);
 
+  const chatRatesOverride: DurationRate[] =
+    pesa.chatPerMinute > 0
+      ? DURATION_RATES.map((r) => ({
+          ...r,
+          amount: Math.max(500, Math.round((r.seconds / 60) * pesa.chatPerMinute)),
+        }))
+      : DURATION_RATES;
+
   const handleNavigatePath = (path: AppPath) => {
     setActivePath(path);
     window.scrollTo(0, 0);
@@ -531,6 +574,7 @@ export default function App() {
           />
 
           <WatchAdsPage
+            rewardOverride={pesa.videoReward}
             netProfit={wallets.ads.netProfit}
             balance={wallets.ads.balance}
             watchedAdIds={watchedAdIds}
@@ -543,6 +587,7 @@ export default function App() {
 
       {activePath === 'ai' && (
         <FundishaAiPage
+          rewardOverride={pesa.aiReward}
           balance={wallets.ai.balance}
           onEarn={(amount) => addEarningsForSite('ai', amount)}
           onOpenWithdraw={() => setWithdrawOpen(true)}
@@ -588,6 +633,7 @@ export default function App() {
 
       <ChatFlowModal
         guest={chatGuest}
+        rates={chatRatesOverride}
         onClose={() => setChatGuest(null)}
         onCompletePayout={(amount) => addEarningsForSite('chat', amount)}
       />
@@ -599,6 +645,7 @@ export default function App() {
 
       <WatchAdModal
         ad={selectedAd}
+        rewardOverride={pesa.videoReward}
         onClose={() => setSelectedAd(null)}
         onCompletePayout={handleCompleteAdPayout}
       />

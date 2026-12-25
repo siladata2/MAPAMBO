@@ -12,6 +12,7 @@ import { formatTZS } from '../../data/melozenData';
 
 interface WatchAdModalProps {
   ad: VideoAd | null;
+  rewardOverride?: number;
   onClose: () => void;
   onCompletePayout: (adId: string, amount: number) => void;
 }
@@ -72,6 +73,7 @@ function loadYouTubeIframeApi(): Promise<void> {
 
 export function WatchAdModal({
   ad,
+  rewardOverride = 0,
   onClose,
   onCompletePayout,
 }: WatchAdModalProps) {
@@ -185,7 +187,7 @@ export function WatchAdModal({
         } catch {
           // Ignore stop errors
         }
-        onCompletePayout(ad.id, ad.reward);
+        onCompletePayout(ad.id, rewardOverride > 0 ? rewardOverride : ad.reward);
       }
       return;
     }
@@ -277,7 +279,7 @@ export function WatchAdModal({
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-extrabold text-white">{ad.title}</p>
               <span className="shrink-0 rounded-full bg-[#00c48c]/15 px-3 py-1 text-xs font-extrabold text-[#00c48c] tabular-nums">
-                +{formatTZS(ad.reward)}
+                +{formatTZS(rewardOverride > 0 ? rewardOverride : ad.reward)}
               </span>
             </div>
 

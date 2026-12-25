@@ -6,6 +6,7 @@ import { StatsDashboard } from './StatsDashboard';
 import { SupportAndReviews } from './SupportAndReviews';
 
 interface WatchAdsPageProps {
+  rewardOverride?: number;
   netProfit: number;
   balance: number;
   watchedAdIds: string[];
@@ -24,6 +25,7 @@ const CARD_PALETTES = [
 ];
 
 export function WatchAdsPage({
+  rewardOverride = 0,
   netProfit,
   balance,
   watchedAdIds,
@@ -145,7 +147,7 @@ export function WatchAdsPage({
 
                   <div className="relative z-10 flex items-center justify-between">
                     <span className="rounded-lg bg-black/70 px-2.5 py-1 text-xs font-extrabold text-[#00c48c] backdrop-blur-sm tabular-nums">
-                      +{formatTZS(ad.reward)}
+                      +{formatTZS(rewardOverride > 0 ? rewardOverride : ad.reward)}
                     </span>
                     {isWatched && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#00c48c]/25 border border-[#00c48c]/60 px-2.5 py-0.5 text-[11px] font-bold text-[#6ef7c8] backdrop-blur-sm">
@@ -174,8 +176,8 @@ export function WatchAdsPage({
                     <Play className="size-4 fill-current" aria-hidden="true" />
                     <span>
                       {isWatched
-                        ? `Tazama Tena — ${formatTZS(ad.reward)}`
-                        : `Tazama Video — ${formatTZS(ad.reward)}`}
+                        ? `Tazama Tena — ${formatTZS(rewardOverride > 0 ? rewardOverride : ad.reward)}`
+                        : `Tazama Video — ${formatTZS(rewardOverride > 0 ? rewardOverride : ad.reward)}`}
                     </span>
                   </button>
                 </div>

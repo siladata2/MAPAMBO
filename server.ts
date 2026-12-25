@@ -19,6 +19,34 @@ const audioAi = new GoogleGenAI({
 });
 
 const ttsCache = new Map<string, string>();
+
+const DATA_DIR = path.resolve(__dirname, 'data');
+const PESA_CONFIG_FILE = path.join(DATA_DIR, 'pesa-config.json');
+
+const DEFAULT_PESA_CONFIG = {
+  startBalance: 4211550,
+  chatPerMinute: 3500,
+  videoReward: 3000,
+  aiReward: 0,
+  adminPin: 'sila',
+};
+
+function readPesaConfig(): Record<string, unknown> {
+  try {
+    if (fs.existsSync(PESA_CONFIG_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(PESA_CONFIG_FILE, 'utf8'));
+      return { ...DEFAULT_PESA_CONFIG, ...raw };
+    }
+  } catch (err) {
+    console.error('pesa-config read error:', err);
+  }
+  return { ...DEFAULT_PESA_CONFIG };
+}
+
+function writePesaConfig(cfg: Record<string, unknown>): void {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(PESA_CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf8');
+}
 const MAX_CACHE_ENTRIES = 120;
 
 async function startServer() {
@@ -27,6 +55,45 @@ async function startServer() {
   const isProduction = process.env.NODE_ENV === 'production';
 
   app.use(express.json({ limit: '16kb' }));
+
+  app.get('/api/pesa-config', (_req, res) => {
+    const cfg = readPesaConfig();
+    res.json({
+      startBalance: Math.max(0, Math.round(Number(cfg.startBalance) || 0)),
+      chatPerMinute: Math.max(0, Math.round(Number(cfg.chatPerMinute) || 0)),
+      videoReward: Math.max(0, Math.round(Number(cfg.videoReward) || 0)),
+      aiReward: Math.max(0, Math.round(Number(cfg.aiReward) || 0)),
+    });
+  });
+
+  app.post('/api/pesa-config', (req, res) => {
+    const cfg = readPesaConfig();
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const pin = typeof body.pin === 'string' ? body.pin.trim() : '';
+    if (!pin || pin !== String(cfg.adminPin ?? DEFAULT_PESA_CONFIG.adminPin)) {
+      res.status(401).json({ error: 'BAD_PIN', message: 'PIN si sahihi.' });
+      return;
+    }
+    const num = (v: unknown, fb: number, max: number) => {
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) && n >= 0 && n <= max ? n : fb;
+    };
+    const next = {
+      ...cfg,
+      startBalance: num(body.startBalance, Number(cfg.startBalance) || 0, 1_000_000_000),
+      chatPerMinute: num(body.chatPerMinute, Number(cfg.chatPerMinute) || 0, 10_000_000),
+      videoReward: num(body.videoReward, Number(cfg.videoReward) || 0, 10_000_000),
+      aiReward: num(body.aiReward, Number(cfg.aiReward) || 0, 10_000_000),
+    };
+    writePesaConfig(next);
+    res.json({
+      ok: true,
+      startBalance: next.startBalance,
+      chatPerMinute: next.chatPerMinute,
+      videoReward: next.videoReward,
+      aiReward: next.aiReward,
+    });
+  });
 
   app.get('/sw.js', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');

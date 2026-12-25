@@ -26,6 +26,7 @@ import { formatTZS, REGISTRATION_URL } from '../data/melozenData';
 import { MelozenLogo } from './MelozenLogo';
 
 interface FundishaAiPageProps {
+  rewardOverride?: number;
   balance: number;
   onEarn: (amount: number) => void;
   onOpenWithdraw: () => void;
@@ -115,11 +116,15 @@ function base64ToWavUrl(base64: string, mimeType = 'audio/wav'): string {
 }
 
 export function FundishaAiPage({
+  rewardOverride = 0,
   balance,
   onEarn,
   onOpenWithdraw,
   onOpenHistory,
 }: FundishaAiPageProps) {
+  const lessonReward = (lesson: FundishaLesson): number =>
+    rewardOverride > 0 ? rewardOverride : lessonReward(lesson);
+
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [completedMap, setCompletedMap] = useState<Record<string, number>>(() =>
@@ -348,7 +353,7 @@ export function FundishaAiPage({
           setModal({
             type: 'reward',
             lesson,
-            amount: rewardAmount(lesson),
+            amount: lessonReward(lesson),
           });
         } else {
           setModal({ type: 'fail' });
@@ -364,7 +369,7 @@ export function FundishaAiPage({
         setModal({
           type: 'reward',
           lesson,
-          amount: rewardAmount(lesson),
+          amount: lessonReward(lesson),
         });
       } else {
         const distractors = FUNDISHA_LESSONS.filter(
@@ -567,7 +572,7 @@ export function FundishaAiPage({
                 const isCooling =
                   lastDone > 0 && Date.now() - lastDone < COOLDOWN_MS;
                 const num = parseInt(lesson.id.replace(/\D/g, ''), 10) || idx + 1;
-                const reward = rewardAmount(lesson);
+                const reward = lessonReward(lesson);
 
                 return (
                   <article

@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { PesaAdminPage } from './components/PesaAdminPage.tsx';
 import './index.css';
 
 if ('serviceWorker' in navigator) {
@@ -23,4 +24,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const isPesaAdmin =
+  window.location.pathname === '/pesa' || window.location.pathname.startsWith('/pesa/');
+
+createRoot(document.getElementById('root')!).render(isPesaAdmin ? <PesaAdminPage /> : <App />);
