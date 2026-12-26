@@ -5,6 +5,7 @@ interface PesaConfig {
   chatPerMinute: number;
   videoReward: number;
   aiReward: number;
+  balanceAdjust: number;
 }
 
 const ROWS: Array<{key: keyof Omit<PesaConfig, never>; label: string; desc: string}> = [
@@ -22,7 +23,9 @@ export function PesaAdminPage() {
     chatPerMinute: 3500,
     videoReward: 3000,
     aiReward: 0,
+    balanceAdjust: 0,
   });
+  const [adjustInput, setAdjustInput] = useState('');
   const [draft, setDraft] = useState<PesaConfig>({...config});
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,10 +65,49 @@ export function PesaAdminPage() {
           chatPerMinute: Number(data.chatPerMinute),
           videoReward: Number(data.videoReward),
           aiReward: Number(data.aiReward),
+          balanceAdjust: Number(data.balanceAdjust) || 0,
         };
         setConfig(next);
         setDraft({...next});
         setMsg('Amounts zimehifadhiwa — zinatumika kwa wageni wote papo hapo.');
+      } else {
+        setError(data?.message || data?.error || 'Kuhifadhi kumeshindikana.');
+      }
+    } catch {
+      setError('Hitilafu ya mtandao.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const applyAdjust = async (direction: 'add' | 'sub') => {
+    const amt = Math.round(Number(adjustInput));
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setError('Weka amount sahihi kwanzi.');
+      return;
+    }
+    const nextAdjust = direction === 'add'
+      ? config.balanceAdjust + amt
+      : Math.max(-1_000_000_000, config.balanceAdjust - amt);
+    setBusy(true); setMsg(null); setError(null);
+    try {
+      const res = await fetch('/api/pesa-config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...config, balanceAdjust: nextAdjust, pin: pin.trim()}),
+      });
+      const data = await res.json();
+      if (res.ok && data?.ok) {
+        const next: PesaConfig = {
+          startBalance: Number(data.startBalance),
+          chatPerMinute: Number(data.chatPerMinute),
+          videoReward: Number(data.videoReward),
+          aiReward: Number(data.aiReward),
+          balanceAdjust: Number(data.balanceAdjust) || 0,
+        };
+        setConfig(next); setDraft({...next});
+        setAdjustInput('');
+        setMsg((direction === 'add' ? 'Hela imeongezwa: +' : 'Hela imepunguzwa: -') + fmt(amt) + ' TSh kwa sites zote — imehifadhiwa.');
       } else {
         setError(data?.message || data?.error || 'Kuhifadhi kumeshindikana.');
       }
@@ -93,6 +135,44 @@ export function PesaAdminPage() {
         {error && <p className="text-xs font-bold text-red-400 text-center mb-3">{error}</p>}
 
         <div className="space-y-4">
+          <div className="rounded-2xl bg-[#1a2f1f] border border-emerald-500/30 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-bold text-sm">Salio la Watumiaji (Sites zote)</p>
+                <p className="text-[11px] text-zinc-400">Ongeza au punguza hela kwa watumiaji wote papo hapo — inahifadhi pamoja na mengine.</p>
+              </div>
+              <span className="text-xs font-mono font-bold text-emerald-400 whitespace-nowrap">
+                sasa: {fmt(config.startBalance + config.balanceAdjust)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                value={adjustInput}
+                onChange={(e) => setAdjustInput(e.target.value)}
+                placeholder="Amount (mf. 1000)"
+                className="flex-1 rounded-lg bg-black/30 border border-white/15 px-3 py-2.5 text-sm font-mono tabular-nums text-center"
+              />
+              <button
+                type="button"
+                disabled={busy || !authed}
+                onClick={() => applyAdjust('add')}
+                className="px-3 py-2.5 rounded-lg bg-emerald-500 text-[#04140d] text-sm font-bold disabled:opacity-50"
+              >
+                + Ongeza
+              </button>
+              <button
+                type="button"
+                disabled={busy || !authed}
+                onClick={() => applyAdjust('sub')}
+                className="px-3 py-2.5 rounded-lg bg-red-500/80 text-white text-sm font-bold disabled:opacity-50"
+              >
+                − Punguza
+              </button>
+            </div>
+          </div>
+
           {ROWS.map((row) => (
             <div key={row.key} className="rounded-2xl bg-[#152238] border border-white/10 p-4 space-y-2">
               <div className="flex items-center justify-between">

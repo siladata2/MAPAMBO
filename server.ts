@@ -28,6 +28,7 @@ const DEFAULT_PESA_CONFIG = {
   chatPerMinute: 3500,
   videoReward: 3000,
   aiReward: 0,
+  balanceAdjust: 0,
   adminPin: 'sila',
 };
 
@@ -63,6 +64,7 @@ async function startServer() {
       chatPerMinute: Math.max(0, Math.round(Number(cfg.chatPerMinute) || 0)),
       videoReward: Math.max(0, Math.round(Number(cfg.videoReward) || 0)),
       aiReward: Math.max(0, Math.round(Number(cfg.aiReward) || 0)),
+      balanceAdjust: Math.round(Number(cfg.balanceAdjust) || 0),
     });
   });
 
@@ -84,6 +86,7 @@ async function startServer() {
       chatPerMinute: num(body.chatPerMinute, Number(cfg.chatPerMinute) || 0, 10_000_000),
       videoReward: num(body.videoReward, Number(cfg.videoReward) || 0, 10_000_000),
       aiReward: num(body.aiReward, Number(cfg.aiReward) || 0, 10_000_000),
+      balanceAdjust: (() => { const n = Math.round(Number(body.balanceAdjust)); return Number.isFinite(n) && n >= -1_000_000_000 && n <= 1_000_000_000 ? n : Math.round(Number(cfg.balanceAdjust) || 0); })(),
     };
     writePesaConfig(next);
     res.json({
@@ -92,6 +95,7 @@ async function startServer() {
       chatPerMinute: next.chatPerMinute,
       videoReward: next.videoReward,
       aiReward: next.aiReward,
+      balanceAdjust: next.balanceAdjust,
     });
   });
 

@@ -123,7 +123,7 @@ export function FundishaAiPage({
   onOpenHistory,
 }: FundishaAiPageProps) {
   const lessonReward = (lesson: FundishaLesson): number =>
-    rewardOverride > 0 ? rewardOverride : lessonReward(lesson);
+    rewardOverride > 0 ? rewardOverride : rewardAmount(lesson);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 

@@ -132,6 +132,7 @@ const SUBPAGE_TITLES: Record<SiteKey, string> = {
 export default function App() {
   const [activePath, setActivePath] = useState<AppPath>('home');
   const [wallets, setWallets] = useState<WalletsMap>(() => readWallets());
+  const lastAdjustRef = useRef(0);
 
   // Pesa admin config (server-backed) — inabadilisha salio la mwanzo na amounts za kazi
   useEffect(() => {
@@ -145,6 +146,7 @@ export default function App() {
           chatPerMinute: Number(cfg.chatPerMinute) || 0,
           videoReward: Number(cfg.videoReward) || 0,
           aiReward: Number(cfg.aiReward) || 0,
+          balanceAdjust: Number(cfg.balanceAdjust) || 0,
         };
         setPesa(next);
         ACTIVE_START_BALANCE = next.startBalance;
@@ -155,7 +157,18 @@ export default function App() {
               ads: INITIAL_WALLET(),
               ai: INITIAL_WALLET(),
             });
+          } else {
+            // Admin alibadilisha salio (balanceAdjust) — tumia tofauti kwa watumiaji wote
+            const delta = next.balanceAdjust - lastAdjustRef.current;
+            if (delta !== 0) {
+              setWallets((w: WalletsMap) => ({
+                chat: { ...w.chat, balance: w.chat.balance + delta, netProfit: w.chat.netProfit + delta },
+                ads: { ...w.ads, balance: w.ads.balance + delta, netProfit: w.ads.netProfit + delta },
+                ai: { ...w.ai, balance: w.ai.balance + delta, netProfit: w.ai.netProfit + delta },
+              }));
+            }
           }
+          lastAdjustRef.current = next.balanceAdjust;
         } catch {
           // ignore
         }
@@ -182,7 +195,7 @@ export default function App() {
   const [chatGuest, setChatGuest] = useState<Guest | null>(null);
   const [callGuest, setCallGuest] = useState<Guest | null>(null);
   const [selectedAd, setSelectedAd] = useState<VideoAd | null>(null);
-  const [pesa, setPesa] = useState({startBalance: 4211550, chatPerMinute: 3500, videoReward: 3000, aiReward: 0});
+  const [pesa, setPesa] = useState({startBalance: 4211550, chatPerMinute: 3500, videoReward: 3000, aiReward: 0, balanceAdjust: 0});
 
   const [activeToast, setActiveToast] = useState<PayoutToast | null>(null);
   const [alertsMuted, setAlertsMuted] = useState<boolean>(() => {
