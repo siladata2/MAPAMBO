@@ -26,6 +26,7 @@ export function PesaAdminPage() {
     balanceAdjust: 0,
   });
   const [adjustInput, setAdjustInput] = useState('');
+  const [adjustDir, setAdjustDir] = useState<'add' | 'sub'>('add');
   const [draft, setDraft] = useState<PesaConfig>({...config});
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -146,6 +147,14 @@ export function PesaAdminPage() {
               </span>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAdjustDir('add')}
+                className={`w-11 h-11 rounded-lg text-lg font-bold ${adjustDir === 'add' ? 'bg-emerald-500 text-[#04140d]' : 'bg-white/10 text-zinc-300'}`}
+                title="Ongeza"
+              >
+                +
+              </button>
               <input
                 type="number"
                 min={0}
@@ -156,21 +165,21 @@ export function PesaAdminPage() {
               />
               <button
                 type="button"
-                disabled={busy || !authed}
-                onClick={() => applyAdjust('add')}
-                className="px-3 py-2.5 rounded-lg bg-emerald-500 text-[#04140d] text-sm font-bold disabled:opacity-50"
+                onClick={() => setAdjustDir('sub')}
+                className={`w-11 h-11 rounded-lg text-lg font-bold ${adjustDir === 'sub' ? 'bg-red-500 text-white' : 'bg-white/10 text-zinc-300'}`}
+                title="Punguza"
               >
-                + Ongeza
-              </button>
-              <button
-                type="button"
-                disabled={busy || !authed}
-                onClick={() => applyAdjust('sub')}
-                className="px-3 py-2.5 rounded-lg bg-red-500/80 text-white text-sm font-bold disabled:opacity-50"
-              >
-                − Punguza
+                −
               </button>
             </div>
+            <button
+              type="button"
+              disabled={busy || !authed || !(Number(adjustInput) > 0)}
+              onClick={() => applyAdjust(adjustDir)}
+              className={`w-full py-3 rounded-xl text-base font-extrabold tracking-wide ${adjustDir === 'add' ? 'bg-emerald-500 text-[#04140d] hover:bg-emerald-400' : 'bg-red-500 text-white hover:bg-red-400'} disabled:opacity-50`}
+            >
+              {busy ? 'INATUMA…' : `TUMA ${adjustDir === 'add' ? '(ONGEZA)' : '(PUNGUZA)'} ${adjustInput ? fmt(Number(adjustInput)) : ''}`}
+            </button>
           </div>
 
           {ROWS.map((row) => (
