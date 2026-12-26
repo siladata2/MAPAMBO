@@ -3,6 +3,7 @@ import {
   formatReceiptDate,
   GUESTS,
   TOAST_PAYOUTS,
+  DURATION_RATES,
 } from './data/melozenData';
 import { VideoAd } from './data/watchAdsData';
 import {

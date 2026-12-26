@@ -351,7 +351,7 @@ export function ChatFlowModal({
             </p>
 
             <div className="mt-3 space-y-2.5">
-              {activeRates.map((rate) => (
+              {(rates ?? DURATION_RATES).map((rate) => (
                 <button
                   key={rate.id}
                   type="button"
